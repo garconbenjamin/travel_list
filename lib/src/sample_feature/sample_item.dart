@@ -1,6 +1,9 @@
 /// A placeholder class that represents an entity or model.
-class SampleItem {
-  const SampleItem(this.id);
+class MediaItem {
+  const MediaItem(this.id, this.title, this.url, this.modified);
 
   final int id;
+  final String title;
+  final String url;
+  final DateTime modified;
 }
