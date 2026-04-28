@@ -3,34 +3,18 @@ import 'package:travel_list/src/core/network/dio_client.dart';
 import 'package:travel_list/src/core/storage/local_storage_service.dart';
 
 import 'item.dart';
-import 'item_details_view.dart';
-import 'package:intl/intl.dart';
+import 'player_view.dart';
 
-enum DownloadStatus { none, downloading, downloaded }
-
-class DownloadState {
-  final DownloadStatus status;
-  final double progress;
-  final String? localPath;
-
-  const DownloadState({
-    this.status = DownloadStatus.none,
-    this.progress = 0.0,
-    this.localPath,
-  });
-}
-
-/// Displays a list of SampleItems.
-class SampleItemListView extends StatefulWidget {
-  const SampleItemListView({super.key});
+class MediaItemListView extends StatefulWidget {
+  const MediaItemListView({super.key});
 
   static const routeName = '/';
 
   @override
-  State<SampleItemListView> createState() => _SampleItemListViewState();
+  State<MediaItemListView> createState() => _MediaItemListViewState();
 }
 
-class _SampleItemListViewState extends State<SampleItemListView> {
+class _MediaItemListViewState extends State<MediaItemListView> {
   final dio = DioClient.instance.dio;
   List<MediaItem> items = [];
   bool isLoading = false;
@@ -191,7 +175,7 @@ class _SampleItemListViewState extends State<SampleItemListView> {
               // Providing a restorationId allows the ListView to restore the
               // scroll position when a user leaves and returns to the app after it
               // has been killed while running in the background.
-              restorationId: 'sampleItemListView',
+              restorationId: 'mediaItemListView',
               itemCount: items.length + (_isFetchingMore ? 1 : 0),
               itemBuilder: (BuildContext context, int index) {
                 // 若為最後一項且正在載入中，則顯示載入動畫
@@ -203,68 +187,24 @@ class _SampleItemListViewState extends State<SampleItemListView> {
                 }
 
                 final item = items[index];
+                final state =
+                    _downloadStates[item.url] ?? const DownloadState();
 
-                return Container(
-                    decoration: const BoxDecoration(
-                      border: Border(bottom: BorderSide(color: Colors.grey)),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(item.title, style: const TextStyle(fontSize: 16)),
-                        Column(
-                          //aligh to right
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            if (item.url.isNotEmpty)
-                              Builder(builder: (context) {
-                                final state = _downloadStates[item.url] ??
-                                    const DownloadState();
-
-                                if (state.status ==
-                                    DownloadStatus.downloading) {
-                                  return Padding(
-                                    padding: const EdgeInsets.all(8.0),
-                                    child: CircularProgressIndicator(
-                                      value: state.progress > 0
-                                          ? state.progress
-                                          : null,
-                                    ),
-                                  );
-                                } else if (state.status ==
-                                    DownloadStatus.downloaded) {
-                                  return OutlinedButton.icon(
-                                    icon: const Icon(Icons.play_arrow),
-                                    onPressed: () {
-                                      Navigator.pushNamed(
-                                        context,
-                                        SampleItemDetailsView.routeName,
-                                        arguments: MediaPlayerArgs(
-                                          url: state.localPath ?? '',
-                                          title: item.title,
-                                        ),
-                                      );
-                                    },
-                                    label: const Text('播放'),
-                                  );
-                                } else {
-                                  return OutlinedButton.icon(
-                                    icon: const Icon(
-                                      Icons.download,
-                                    ),
-                                    onPressed: () => _downloadFile(item),
-                                    label: const Text('下載'),
-                                  );
-                                }
-                              }),
-                            Text(DateFormat('MM/dd HH:mm')
-                                .format(item.modified.toLocal())),
-                          ],
-                        ),
-                      ],
-                    ));
+                return MediaItemWidget(
+                  item: item,
+                  downloadState: state,
+                  onDownload: () => _downloadFile(item),
+                  onPlay: () {
+                    Navigator.pushNamed(
+                      context,
+                      PlayerView.routeName,
+                      arguments: MediaPlayerArgs(
+                        url: state.localPath ?? '',
+                        title: item.title,
+                      ),
+                    );
+                  },
+                );
               },
             ),
     );

@@ -1,4 +1,3 @@
-// stateful widget for media player
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'dart:developer';
@@ -63,7 +62,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
         }
 
         return IconButton.filled(
-          iconSize: 48,
+          iconSize: 60,
           icon: playing
               ? const Icon(Icons.pause_circle_filled)
               : const Icon(Icons.play_circle_filled),

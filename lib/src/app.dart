@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'feature/item_details_view.dart';
+import 'feature/player_view.dart';
 import 'feature/item_list_view.dart';
 
-/// The Widget that configures your application.
 class MyApp extends StatelessWidget {
   const MyApp({
     super.key,
@@ -24,13 +23,13 @@ class MyApp extends StatelessWidget {
             settings: routeSettings,
             builder: (BuildContext context) {
               switch (routeSettings.name) {
-                case SampleItemDetailsView.routeName:
-                  return SampleItemDetailsView(
+                case PlayerView.routeName:
+                  return PlayerView(
                     args: routeSettings.arguments as MediaPlayerArgs,
                   );
-                case SampleItemListView.routeName:
+                case MediaItemListView.routeName:
                 default:
-                  return const SampleItemListView();
+                  return const MediaItemListView();
               }
             },
           );

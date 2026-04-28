@@ -8,10 +8,9 @@ class MediaPlayerArgs {
   MediaPlayerArgs({required this.url, required this.title});
 }
 
-/// Displays detailed information about a SampleItem.
-class SampleItemDetailsView extends StatelessWidget {
+class PlayerView extends StatelessWidget {
   final MediaPlayerArgs args;
-  const SampleItemDetailsView({super.key, required this.args});
+  const PlayerView({super.key, required this.args});
 
   static const routeName = '/info';
 
@@ -22,13 +21,18 @@ class SampleItemDetailsView extends StatelessWidget {
       appBar: AppBar(
         title: Text(args.title),
       ),
-      // horizontal and vertical center
       body: Center(
           child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(args.url.split('/').last, style: const TextStyle(fontSize: 16)),
-          MediaPlayer(url: args.url),
+          Text(args.url.split('/').last, style: const TextStyle(fontSize: 24)),
+          Padding(
+              padding: const EdgeInsets.only(top: 16.0),
+              child: SizedBox(
+                width: 80,
+                height: 80,
+                child: MediaPlayer(url: args.url),
+              ))
           // title
         ],
       )),
