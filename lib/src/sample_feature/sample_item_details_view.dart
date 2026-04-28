@@ -1,20 +1,37 @@
 import 'package:flutter/material.dart';
+import 'dart:developer';
+import 'player.dart';
+
+class MediaPlayerArgs {
+  final String url;
+  final String title;
+  MediaPlayerArgs({required this.url, required this.title});
+}
 
 /// Displays detailed information about a SampleItem.
 class SampleItemDetailsView extends StatelessWidget {
-  const SampleItemDetailsView({super.key});
+  final MediaPlayerArgs args;
+  const SampleItemDetailsView({super.key, required this.args});
 
-  static const routeName = '/sample_item';
+  static const routeName = '/info';
 
   @override
   Widget build(BuildContext context) {
+    log(args.title);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Item Details'),
+        title: Text(args.title),
       ),
-      body: const Center(
-        child: Text('More Information Here'),
-      ),
+      // horizontal and vertical center
+      body: Center(
+          child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(args.url.split('/').last, style: const TextStyle(fontSize: 16)),
+          MediaPlayer(url: args.url),
+          // title
+        ],
+      )),
     );
   }
 }

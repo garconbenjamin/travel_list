@@ -1,12 +1,24 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:travel_list/src/core/network/dio_client.dart';
+import 'package:travel_list/src/core/storage/local_storage_service.dart';
 
-import '../settings/settings_view.dart';
 import 'sample_item.dart';
 import 'sample_item_details_view.dart';
-import 'dart:developer';
 import 'package:intl/intl.dart';
+
+enum DownloadStatus { none, downloading, downloaded }
+
+class DownloadState {
+  final DownloadStatus status;
+  final double progress;
+  final String? localPath;
+
+  const DownloadState({
+    this.status = DownloadStatus.none,
+    this.progress = 0.0,
+    this.localPath,
+  });
+}
 
 /// Displays a list of SampleItems.
 class SampleItemListView extends StatefulWidget {
@@ -26,6 +38,7 @@ class _SampleItemListViewState extends State<SampleItemListView> {
   bool _hasMore = true;
   int _currentPage = 1;
   final ScrollController _scrollController = ScrollController();
+  final Map<String, DownloadState> _downloadStates = {};
 
   @override
   void initState() {
@@ -66,11 +79,11 @@ class _SampleItemListViewState extends State<SampleItemListView> {
         '/Media/Audio',
         queryParameters: {'page': _currentPage},
       );
-      log('Response: ${response.data}');
+      debugPrint('Response: ${response.data}');
 
       if (response.data != null && response.data['data'] is List) {
         final List<dynamic> data = response.data['data'];
-
+        final int total = response.data['total'];
         if (data.isEmpty) {
           _hasMore = false;
         } else {
@@ -85,6 +98,20 @@ class _SampleItemListViewState extends State<SampleItemListView> {
             );
           }).toList();
 
+          // 檢查本地檔案是否已下載
+          for (var item in newItems) {
+            if (item.url.isNotEmpty) {
+              final localPath =
+                  await LocalStorageService.instance.findLocalFileById(item.id);
+              if (localPath != null) {
+                _downloadStates[item.url] = DownloadState(
+                  status: DownloadStatus.downloaded,
+                  localPath: localPath,
+                );
+              }
+            }
+          }
+
           items.addAll(newItems);
           _currentPage++;
         }
@@ -92,13 +119,61 @@ class _SampleItemListViewState extends State<SampleItemListView> {
         _hasMore = false;
       }
     } catch (e) {
-      log('Error fetching data: $e');
+      debugPrint('Error fetching data: $e');
     } finally {
       if (mounted) {
         setState(() {
           isLoading = false;
           _isFetchingMore = false;
         });
+      }
+    }
+  }
+
+  Future<void> _downloadFile(MediaItem item) async {
+    final url = item.url;
+    if (url.isEmpty) return;
+
+    setState(() {
+      _downloadStates[url] = const DownloadState(
+        status: DownloadStatus.downloading,
+        progress: 0.0,
+      );
+    });
+
+    try {
+      // 取得根據 id 和 title 組成的本地儲存路徑
+      final savePath =
+          await LocalStorageService.instance.getLocalPath(item.id, item.title);
+      debugPrint('Downloading $url to $savePath');
+
+      await dio.download(
+        url,
+        savePath,
+        onReceiveProgress: (received, total) {
+          if (total != -1 && mounted) {
+            setState(() {
+              _downloadStates[url] = DownloadState(
+                status: DownloadStatus.downloading,
+                progress: received / total,
+              );
+            });
+          }
+        },
+      );
+
+      if (mounted) {
+        setState(() {
+          _downloadStates[url] = DownloadState(
+            status: DownloadStatus.downloaded,
+            localPath: savePath,
+          );
+        });
+      }
+    } catch (e) {
+      debugPrint('Error downloading file: $e');
+      if (mounted) {
+        setState(() => _downloadStates.remove(url));
       }
     }
   }
@@ -129,31 +204,67 @@ class _SampleItemListViewState extends State<SampleItemListView> {
 
                 final item = items[index];
 
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(item.title, style: const TextStyle(fontSize: 16)),
-                    Column(
-                      //aligh to right
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.download),
-                          onPressed: () {
-                            Navigator.restorablePushNamed(
-                              context,
-                              SampleItemDetailsView.routeName,
-                            );
-                          },
-                          label: const Text('下載'),
-                        ),
-                        Text(DateFormat('MM/dd HH:mm')
-                            .format(item.modified.toLocal())),
-                      ],
+                return Container(
+                    decoration: const BoxDecoration(
+                      border: Border(bottom: BorderSide(color: Colors.grey)),
                     ),
-                  ],
-                );
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(item.title, style: const TextStyle(fontSize: 16)),
+                        Column(
+                          //aligh to right
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            if (item.url.isNotEmpty)
+                              Builder(builder: (context) {
+                                final state = _downloadStates[item.url] ??
+                                    const DownloadState();
+
+                                if (state.status ==
+                                    DownloadStatus.downloading) {
+                                  return Padding(
+                                    padding: const EdgeInsets.all(8.0),
+                                    child: CircularProgressIndicator(
+                                      value: state.progress > 0
+                                          ? state.progress
+                                          : null,
+                                    ),
+                                  );
+                                } else if (state.status ==
+                                    DownloadStatus.downloaded) {
+                                  return OutlinedButton.icon(
+                                    icon: const Icon(Icons.play_arrow),
+                                    onPressed: () {
+                                      Navigator.pushNamed(
+                                        context,
+                                        SampleItemDetailsView.routeName,
+                                        arguments: MediaPlayerArgs(
+                                          url: state.localPath ?? '',
+                                          title: item.title,
+                                        ),
+                                      );
+                                    },
+                                    label: const Text('播放'),
+                                  );
+                                } else {
+                                  return OutlinedButton.icon(
+                                    icon: const Icon(
+                                      Icons.download,
+                                    ),
+                                    onPressed: () => _downloadFile(item),
+                                    label: const Text('下載'),
+                                  );
+                                }
+                              }),
+                            Text(DateFormat('MM/dd HH:mm')
+                                .format(item.modified.toLocal())),
+                          ],
+                        ),
+                      ],
+                    ));
               },
             ),
     );
