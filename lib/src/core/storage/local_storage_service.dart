@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 import 'package:path_provider/path_provider.dart';
 
 class LocalStorageService {
@@ -51,7 +52,10 @@ class LocalStorageService {
   /// 寫入檔案
   Future<File> saveFile(int id, String title, List<int> bytes) async {
     final path = await getLocalPath(id, title);
-    return File(path).writeAsBytes(bytes);
+    await Isolate.run(() {
+      File(path).writeAsBytesSync(bytes);
+    });
+    return File(path);
   }
 
   /// 刪除檔案
