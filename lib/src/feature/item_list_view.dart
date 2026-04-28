@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
 import 'package:travel_list/src/core/network/dio_client.dart';
 import 'package:travel_list/src/core/storage/local_storage_service.dart';
 
@@ -164,6 +166,16 @@ class _MediaItemListViewState extends State<MediaItemListView> {
       debugPrint('Error downloading file: $e');
       if (mounted) {
         setState(() => _downloadStates.remove(url));
+
+        String errorMessage = '下載失敗，請稍後再試。';
+        if (e is DioException) {
+          errorMessage = '網路連線異常，請檢查網路狀態後再試。';
+        } else if (e is FileSystemException) {
+          errorMessage = '儲存空間不足或檔案存取發生錯誤。';
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(errorMessage)),
+        );
       }
     }
   }
