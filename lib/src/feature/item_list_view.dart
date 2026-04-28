@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:travel_list/src/core/network/dio_client.dart';
 import 'package:travel_list/src/core/storage/local_storage_service.dart';
@@ -23,6 +24,7 @@ class _MediaItemListViewState extends State<MediaItemListView> {
   int _currentPage = 1;
   final ScrollController _scrollController = ScrollController();
   final Map<String, DownloadState> _downloadStates = {};
+  Timer? _debounce;
 
   @override
   void initState() {
@@ -33,19 +35,23 @@ class _MediaItemListViewState extends State<MediaItemListView> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _scrollController.dispose();
     super.dispose();
   }
 
   void _onScroll() {
-    // 當滾動距離距離底部剩下 100 像素以內時，觸發加載下一頁
-    if (_scrollController.position.pixels >=
-            _scrollController.position.maxScrollExtent - 100 &&
-        !isLoading &&
-        !_isFetchingMore &&
-        _hasMore) {
-      _fetchData(isLoadMore: true);
-    }
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 200), () {
+      // 當滾動距離距離底部剩下 100 像素以內時，觸發加載下一頁
+      if (_scrollController.position.pixels >=
+              _scrollController.position.maxScrollExtent - 100 &&
+          !isLoading &&
+          !_isFetchingMore &&
+          _hasMore) {
+        _fetchData(isLoadMore: true);
+      }
+    });
   }
 
   Future<void> _fetchData({bool isLoadMore = false}) async {
