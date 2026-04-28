@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:travel_list/src/core/network/dio_client.dart';
 import 'package:travel_list/src/core/storage/local_storage_service.dart';
 
-import 'sample_item.dart';
-import 'sample_item_details_view.dart';
+import 'item.dart';
+import 'item_details_view.dart';
 import 'package:intl/intl.dart';
 
 enum DownloadStatus { none, downloading, downloaded }
