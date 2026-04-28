@@ -184,7 +184,7 @@ class _MediaItemListViewState extends State<MediaItemListView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('影音刊物'),
+        title: const Text('語音導覽'),
       ),
       body: isLoading && items.isEmpty
           ? const Center(child: CircularProgressIndicator())
